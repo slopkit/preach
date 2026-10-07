@@ -278,6 +278,31 @@ for (const source of manifest.sources) {
 	sidebar.push(...adapter(source));
 }
 
+// Home page: the manifest title plus links into every source.
+const title = manifest.title || 'Docs';
+const description = manifest.description || '';
+const flat = [];
+const collect = (items) => {
+	for (const item of items || []) {
+		if (item.slug && item.slug !== 'index') flat.push(item);
+		if (item.items) collect(item.items);
+	}
+};
+for (const group of sidebar) collect(group.items);
+writePage(
+	'index.md',
+	frontmatter(title, description) +
+		[
+			description,
+			'## Contents',
+			'',
+			flat.map((item) => `- [\`${item.label}\`](${href(item.slug)})`).join('\n'),
+		]
+			.filter(Boolean)
+			.join('\n\n'),
+);
+sidebar.unshift({ label: 'Overview', items: [{ label: 'Overview', link: href('') }] });
+
 const sourcePages = walk(contentDir).map((file) => relative(contentDir, file));
 writeFileSync(
 	join(generatedDir, 'manifest.json'),
