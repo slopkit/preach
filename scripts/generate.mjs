@@ -154,7 +154,7 @@ function capabilitiesPage(metadata) {
 			consumers.length ? consumers.join(', ') : '—'
 		} |`;
 	});
-	return ['| Contract | Implemented by | Needed by |', '| --- | --- | --- |', ...rows].join('\n');
+	return ['| Contract | Provided by | Needed by |', '| --- | --- | --- |', ...rows].join('\n');
 }
 
 function nixAdapter(source) {
@@ -188,7 +188,7 @@ function nixAdapter(source) {
 	const moduleItems = [];
 	for (const module of metadata.modules) {
 		const widgets = [
-			`<ContractOptions label="Implements" contracts={${JSON.stringify(module.implements)}} base={${JSON.stringify(base)}} />`,
+			`<ContractOptions label="Provides" contracts={${JSON.stringify(module.implements)}} base={${JSON.stringify(base)}} />`,
 			`<ContractOptions label="Needs" contracts={${JSON.stringify(module.needs)}} base={${JSON.stringify(base)}} />`,
 		].join('\n');
 		const external = module.external
@@ -200,7 +200,7 @@ function nixAdapter(source) {
 		const options = module.options.length
 			? `## Instance options\n\n<OptionList options={${JSON.stringify(module.options)}} />`
 			: '';
-		const body = [(module.description || '').trim(), external, widgets, example, options]
+		const body = [(module.description || '').trim(), external, example, widgets, options]
 			.filter(Boolean)
 			.join('\n\n');
 		const imports = `import ContractOptions from '../../../components/ContractOptions.astro';\nimport OptionList from '../../../components/OptionList.astro';`;
@@ -228,8 +228,8 @@ function nixAdapter(source) {
 	writePage('kernel.md', frontmatter('Kernel', 'The cluster kernel: providers and secretRef.') + kernelBody);
 	writePage(
 		'capabilities.md',
-		frontmatter('Capabilities', 'Every contract with the modules that implement it and need it.') +
-			'Every contract, the modules that **implement** it (can be bound as it), and the modules that **need** it. A dash means none in this catalog.\n\n' +
+		frontmatter('Capabilities', 'Every contract with the modules that provide it and need it.') +
+			'Every contract, the modules that **provide** it (can be bound as it), and the modules that **need** it. A dash means none in this catalog.\n\n' +
 			capabilitiesPage(metadata) +
 			'\n',
 	);

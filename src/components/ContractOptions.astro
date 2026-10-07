@@ -24,7 +24,7 @@ const optionsFor = (name: string) => contractsByName[name] ?? [];
 			<p>None.</p>
 		) : (
 			contracts.map((name) => (
-				<details class="contract-group" open>
+				<details class="contract-group">
 					<summary>
 						<a href={url(name)}>
 							<code>{name}</code>
