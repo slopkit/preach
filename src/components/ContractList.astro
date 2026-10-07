@@ -1,0 +1,59 @@
+---
+// A labelled row of contract links for module pages. Generated module pages
+// (`.mdx`) pass the contract names from the manifest.
+interface Props {
+	label: string;
+	contracts?: string[];
+	base?: string;
+}
+
+const { label, contracts = [], base = '/' } = Astro.props;
+const prefix = base.replace(/\/+$/, '');
+const href = (name: string) => `${prefix}/contracts/${name.toLowerCase()}/`;
+---
+
+<div class="contract-list">
+	<span class="contract-list-label">{label}</span>
+	{
+		contracts.length === 0 ? (
+			<span class="contract-list-none">nothing</span>
+		) : (
+			contracts.map((name) => (
+				<a class="contract-badge" href={href(name)}>
+					{name}
+				</a>
+			))
+		)
+	}
+</div>
+
+<style>
+	.contract-list {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 0.4rem 0;
+	}
+	.contract-list-label {
+		font-weight: 600;
+		color: var(--sl-color-gray-3);
+		min-width: 6.5rem;
+	}
+	.contract-badge {
+		font-family: var(--sl-font-mono);
+		font-size: var(--sl-text-sm);
+		line-height: 1.6;
+		padding: 0 0.5rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		text-decoration: none;
+	}
+	.contract-badge:hover {
+		border-color: var(--sl-color-accent);
+		color: var(--sl-color-accent);
+	}
+	.contract-list-none {
+		color: var(--sl-color-gray-4);
+	}
+</style>

@@ -141,6 +141,20 @@ function optionsSection(heading, options) {
 	return `## ${heading}\n\n${options.map(optionBlock).join('\n')}`;
 }
 
+function capabilitiesPage(metadata) {
+	const modules = metadata.modules.map((m) => m.name);
+	const byName = Object.fromEntries(metadata.modules.map((m) => [m.name, m]));
+	const header = `| Contract | ${modules.map((n) => `[${n}](${href(`modules/${slugify(n)}`)})`).join(' | ')} |`;
+	const rule = `| --- | ${modules.map(() => '---').join(' | ')} |`;
+	const rows = metadata.contracts.map(
+		(c) =>
+			`| [\`${c.name}\`](${href(`contracts/${slugify(c.name)}`)}) | ${modules
+				.map((n) => (byName[n].implements.includes(c.name) ? '✓' : ''))
+				.join(' | ')} |`,
+	);
+	return [header, rule, ...rows].join('\n');
+}
+
 function nixAdapter(source) {
 	const metadataPath = statSync(source.path).isDirectory()
 		? join(source.path, 'metadata.json')
@@ -165,15 +179,25 @@ function nixAdapter(source) {
 	}
 	const moduleItems = [];
 	for (const module of metadata.modules) {
-		const facts = [
-			`**Implements:** ${module.implements.length ? module.implements.map((c) => `\`${c}\``).join(', ') : 'nothing'}`,
-			`**Needs:** ${module.needs.length ? module.needs.map((c) => `\`${c}\``).join(', ') : 'nothing'}`,
-		];
-		if (module.external) facts.push('**External implementer.** Registers as `impl.<contract>.<name>`.');
-		const body = [(module.description || '').trim(), facts.join('  \n'), optionsSection('Instance options', module.options)]
+		const widgets = [
+			`<ContractList label="Implements" contracts={${JSON.stringify(module.implements)}} base={${JSON.stringify(base)}} />`,
+			`<ContractList label="Needs" contracts={${JSON.stringify(module.needs)}} base={${JSON.stringify(base)}} />`,
+		].join('\n');
+		const external = module.external
+			? 'This is an external implementer: it registers as `impl.<contract>.<name>` and has no `apps` instance.\n'
+			: '';
+		const options = optionsSection('Instance options', module.options);
+		const example = module.example
+			? `## Cluster example\n\n\`\`\`nix\n${String(module.example).trim()}\n\`\`\``
+			: '';
+		const body = [(module.description || '').trim(), external, widgets, options, example]
 			.filter(Boolean)
 			.join('\n\n');
-		writePage(`modules/${slugify(module.name)}.md`, frontmatter(module.name, module.description) + body);
+		const imports = `import ContractList from '../../../components/ContractList.astro';`;
+		writePage(
+			`modules/${slugify(module.name)}.mdx`,
+			frontmatter(module.name, module.description) + `${imports}\n\n${body}\n`,
+		);
 		moduleItems.push({ label: module.name, slug: `modules/${slugify(module.name)}` });
 	}
 	const providers = metadata.kernel.providers.map(optionBlock).join('\n');
@@ -192,10 +216,18 @@ function nixAdapter(source) {
 		secretRef,
 	].join('\n');
 	writePage('kernel.md', frontmatter('Kernel', 'The cluster kernel: providers and secretRef.') + kernelBody);
+	writePage(
+		'capabilities.md',
+		frontmatter('Capabilities', 'Which module implements which contract.') +
+			'Which module implements which contract. Rows are contracts, columns are modules; a check means the module can be bound as that contract.\n\n' +
+			capabilitiesPage(metadata) +
+			'\n',
+	);
 	return [
 		{
 			label: source.label,
 			items: [
+				{ label: 'Capabilities', slug: 'capabilities' },
 				{ label: 'Contracts', items: contractItems },
 				{ label: 'Modules', items: moduleItems },
 				{ label: 'Kernel', slug: 'kernel' },
@@ -301,7 +333,7 @@ writePage(
 			.filter(Boolean)
 			.join('\n\n'),
 );
-sidebar.unshift({ label: 'Overview', items: [{ label: 'Overview', link: href('') }] });
+sidebar.unshift({ label: 'Overview', items: [{ label: 'Overview', link: '/' }] });
 
 const sourcePages = walk(contentDir).map((file) => relative(contentDir, file));
 writeFileSync(
