@@ -8,7 +8,8 @@
 	--line: #d9d5cc;
 	--bound: #5277c3;
 	--bound-soft: #dce4f5;
-	--bound-deep: #3b5aa0;
+	--bound-deep: #2f4a82;
+	--bound-ink: #27406f;
 
 	--sl-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 	--sl-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -32,7 +33,7 @@
 	--sl-color-hairline-shade: var(--line);
 
 	--sl-color-text: var(--ink);
-	--sl-color-text-accent: var(--bound);
+	--sl-color-text-accent: var(--bound-deep);
 	--sl-color-text-invert: var(--paper);
 	--sl-color-accent-low: var(--bound-soft);
 	--sl-color-accent: var(--bound);
