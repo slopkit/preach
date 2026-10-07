@@ -82,7 +82,7 @@ preach:build:
 
 preach:publish:
   stage: $[[ inputs.stage ]]
-  tags: [k8s]
+  tags: [nix, k8s]
   needs: [preach:build]
   variables:
     PREACH_PREFIX: $[[ inputs.prefix ]]
