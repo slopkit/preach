@@ -21,4 +21,6 @@ nix build --impure --no-link \
 mkdir -p "$PROJECT_DIR/preach-dist" "$PROJECT_DIR/preach-scripts"
 cp -rL "$PROJECT_DIR/preach-result/." "$PROJECT_DIR/preach-dist/"
 cp "$SRC/scripts/publish.sh" "$PROJECT_DIR/preach-scripts/"
+# Nix store files are read-only; the runner must be able to clean them up.
+chmod -R u+w "$PROJECT_DIR/preach-dist" "$PROJECT_DIR/preach-scripts"
 echo "preach: staged $(find "$PROJECT_DIR/preach-dist" -type f | wc -l) file(s)"
