@@ -173,10 +173,22 @@ function nixAdapter(source) {
 			? contract.implementers.map((n) => `- [\`${n}\`](${href(`modules/${slugify(n)}`)})`).join('\n')
 			: '_None._';
 		const imports = `import OptionList from '../../../components/OptionList.astro';`;
-		const options = contract.options.length
-			? `## Need options\n\n<OptionList options={${JSON.stringify(contract.options)}} />`
+		const byRole = (role) => contract.options.filter((o) => (o.role || 'input') === role);
+		const section = (title, options) =>
+			options.length ? `## ${title}\n\n<OptionList options={${JSON.stringify(options)}} />` : '';
+		const example = contract.example
+			? `## Example\n\n\`\`\`nix\n${String(contract.example).trim()}\n\`\`\``
 			: '';
-		const body = [(contract.description || '').trim(), options, '## Provided by', '', implementers]
+		const body = [
+			(contract.description || '').trim(),
+			example,
+			section('You set', byRole('input')),
+			section('You set, or the provider fills it', byRole('both')),
+			section('The provider writes', byRole('fact')),
+			'## Provided by',
+			'',
+			implementers,
+		]
 			.filter(Boolean)
 			.join('\n\n');
 		writePage(
