@@ -124,7 +124,7 @@ upload_via_pod() {
     listing="$(rclone lsf "dst:${bucket}/${prefix}" --s3-endpoint "$endpoint" 2>/dev/null || true)"
     if [ -z "$listing" ]; then
       echo "  prefix ${prefix} is empty; claiming it"
-    elif grep -qx ".preach" <<<"$listing"; then
+    elif printf '%s\n' "$listing" | grep -qx '.preach'; then
       echo "  prefix ${prefix} has the .preach marker"
     else
       echo "preach: refusing to sync ${prefix}; it has content but no .preach marker" >&2
