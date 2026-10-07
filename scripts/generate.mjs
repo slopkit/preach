@@ -36,6 +36,9 @@ rmSync(contentDir, { recursive: true, force: true });
 mkdirSync(contentDir, { recursive: true });
 mkdirSync(generatedDir, { recursive: true });
 mkdirSync(publicDir, { recursive: true });
+const dataDir = join(root, 'src', 'data');
+mkdirSync(dataDir, { recursive: true });
+writeFileSync(join(dataDir, 'catalog.json'), '{"contracts":{}}\n');
 
 const href = (path) => {
 	const clean = String(path).replace(/^\/+|\/+$/g, '');
@@ -160,6 +163,11 @@ function nixAdapter(source) {
 		? join(source.path, 'metadata.json')
 		: source.path;
 	const metadata = JSON.parse(readFileSync(metadataPath, 'utf8'));
+	// Shared catalog the module page widget imports to show contract options.
+	writeFileSync(
+		join(dataDir, 'catalog.json'),
+		JSON.stringify({ contracts: Object.fromEntries(metadata.contracts.map((c) => [c.name, c.options])) }) + '\n',
+	);
 	const contractItems = [];
 	for (const contract of metadata.contracts) {
 		const implementers = contract.implementers.length
@@ -181,8 +189,8 @@ function nixAdapter(source) {
 	const moduleItems = [];
 	for (const module of metadata.modules) {
 		const widgets = [
-			`<ContractList label="Implements" contracts={${JSON.stringify(module.implements)}} base={${JSON.stringify(base)}} />`,
-			`<ContractList label="Needs" contracts={${JSON.stringify(module.needs)}} base={${JSON.stringify(base)}} />`,
+			`<ContractOptions label="Implements" contracts={${JSON.stringify(module.implements)}} base={${JSON.stringify(base)}} />`,
+			`<ContractOptions label="Needs" contracts={${JSON.stringify(module.needs)}} base={${JSON.stringify(base)}} />`,
 		].join('\n');
 		const external = module.external
 			? 'This is an external implementer: it registers as `impl.<contract>.<name>` and has no `apps` instance.\n'
@@ -196,7 +204,7 @@ function nixAdapter(source) {
 		const body = [(module.description || '').trim(), external, widgets, example, options]
 			.filter(Boolean)
 			.join('\n\n');
-		const imports = `import ContractList from '../../../components/ContractList.astro';\nimport OptionList from '../../../components/OptionList.astro';`;
+		const imports = `import ContractOptions from '../../../components/ContractOptions.astro';\nimport OptionList from '../../../components/OptionList.astro';`;
 		writePage(
 			`modules/${slugify(module.name)}.mdx`,
 			frontmatter(module.name, module.description) + `${imports}\n\n${body}\n`,

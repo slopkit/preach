@@ -1,0 +1,67 @@
+---
+import OptionList from './OptionList.astro';
+import catalog from '../data/catalog.json';
+
+// For a module page: for each implemented (provided) or needed (requested)
+// contract, show the contract's options and descriptions inline.
+interface Props {
+	label: string;
+	contracts?: string[];
+	base?: string;
+}
+
+const { label, contracts = [], base = '/' } = Astro.props;
+const prefix = base.replace(/\/+$/, '');
+const url = (name: string) => `${prefix}/contracts/${name.toLowerCase()}/`;
+const contractsByName = catalog.contracts as Record<string, any[]>;
+const optionsFor = (name: string) => contractsByName[name] ?? [];
+---
+
+<section class="contract-options">
+	<h2 id={label.toLowerCase()}>{label}</h2>
+	{
+		contracts.length === 0 ? (
+			<p>None.</p>
+		) : (
+			contracts.map((name) => (
+				<details class="contract-group" open>
+					<summary>
+						<a href={url(name)}>
+							<code>{name}</code>
+						</a>
+						<span class="count">{optionsFor(name).length} options</span>
+					</summary>
+					{optionsFor(name).length ? (
+						<OptionList options={optionsFor(name)} />
+					) : (
+						<p>No options.</p>
+					)}
+				</details>
+			))
+		)
+	}
+</section>
+
+<style>
+	.contract-options {
+		margin: 1rem 0;
+	}
+	.contract-group {
+		border: 1px solid var(--sl-color-gray-6);
+		border-radius: 0.5rem;
+		padding: 0 0.85rem 0.75rem;
+		margin: 0.5rem 0;
+	}
+	.contract-group summary {
+		cursor: pointer;
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+		padding: 0.6rem 0;
+	}
+	.contract-group .count {
+		margin-left: auto;
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+	}
+</style>

@@ -4,3 +4,4 @@ dist/
 generated/
 src/content/docs/
 .bun/
+src/data/
