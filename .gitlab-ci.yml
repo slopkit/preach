@@ -6,6 +6,7 @@ build:
   tags: [nix]
   script:
     - nix run nixpkgs#bun -- install --frozen-lockfile
+    - bash -n scripts/publish.sh
     - PREACH_DOCS=test/fixture PREACH_BASE=/ PREACH_TITLE=preach nix run nixpkgs#bun -- run preach
   rules:
     - if: $CI_COMMIT_BRANCH

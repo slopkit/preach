@@ -12,8 +12,8 @@
 #         target_app: podule-website
 #         prefix: docs
 #
-# The build job runs on a nix runner; publish runs on a nix+k8s runner with
-# access to the target cluster.
+# The build job runs on a nix runner. Publish runs on a k8s runner and needs
+# only kubectl, so it works on any cluster-connected runner.
 spec:
   inputs:
     stage:
@@ -80,7 +80,14 @@ preach:build:
         src="$PREACH_SRC"
       else
         url="git+https://${CI_SERVER_HOST}/${PREACH_PROJECT_PATH}?ref=${PREACH_REF}"
-        src="$(nix flake prefetch --json "$url" | jq -r .storePath)"
+        tmp="$(mktemp)"
+        nix flake prefetch --json "$url" >"$tmp"
+        if command -v jq >/dev/null 2>&1; then
+          src="$(jq -r .storePath "$tmp")"
+        else
+          src="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["storePath"])' "$tmp")"
+        fi
+        rm -f "$tmp"
       fi
       rm -rf "$CI_PROJECT_DIR/.preach-build"
       mkdir -p "$CI_PROJECT_DIR/.preach-build"
@@ -94,37 +101,28 @@ preach:build:
       PREACH_BASE="$[[ inputs.base ]]" \
       PREACH_SITE="$[[ inputs.site ]]" \
         nix run nixpkgs#bun -- run preach
-      mkdir -p "$CI_PROJECT_DIR/preach-dist"
+      mkdir -p "$CI_PROJECT_DIR/preach-dist" "$CI_PROJECT_DIR/preach-scripts"
       cp -r dist/. "$CI_PROJECT_DIR/preach-dist/"
+      cp scripts/publish.sh "$CI_PROJECT_DIR/preach-scripts/"
   artifacts:
     paths:
       - preach-dist/
+      - preach-scripts/
     expire_in: 1 day
   rules:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 preach:publish:
-  extends: .preach:auth
   stage: $[[ inputs.stage ]]
-  tags: [nix, k8s]
+  tags: [k8s]
   needs: [preach:build]
   variables:
-    PREACH_PROJECT_PATH: $[[ inputs.preach_project ]]
-    PREACH_REF: $[[ inputs.preach_ref ]]
     PREACH_PREFIX: $[[ inputs.prefix ]]
     PREACH_TARGET_APP: $[[ inputs.target_app ]]
     PREACH_TARGET_NAMESPACE: $[[ inputs.target_namespace ]]
   script:
-    - |
-      set -euo pipefail
-      if [ -n "${PREACH_SRC:-}" ] && [ -f "${PREACH_SRC}/scripts/publish.sh" ]; then
-        src="$PREACH_SRC"
-      else
-        url="git+https://${CI_SERVER_HOST}/${PREACH_PROJECT_PATH}?ref=${PREACH_REF}"
-        src="$(nix flake prefetch --json "$url" | jq -r .storePath)"
-      fi
-      PREACH_DIST="$CI_PROJECT_DIR/preach-dist" bash "$src/scripts/publish.sh"
+    - PREACH_DIST="$CI_PROJECT_DIR/preach-dist" bash "$CI_PROJECT_DIR/preach-scripts/publish.sh"
   rules:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
