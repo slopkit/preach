@@ -176,7 +176,7 @@ function nixAdapter(source) {
 		const options = contract.options.length
 			? `## Need options\n\n<OptionList options={${JSON.stringify(contract.options)}} />`
 			: '';
-		const body = [(contract.description || '').trim(), options, '## Implementers', '', implementers]
+		const body = [(contract.description || '').trim(), options, '## Provided by', '', implementers]
 			.filter(Boolean)
 			.join('\n\n');
 		writePage(
@@ -192,7 +192,7 @@ function nixAdapter(source) {
 			`<ContractOptions label="Needs" contracts={${JSON.stringify(module.needs)}} base={${JSON.stringify(base)}} />`,
 		].join('\n');
 		const external = module.external
-			? 'This is an external implementer: it registers as `impl.<contract>.<name>` and has no `apps` instance.\n'
+			? 'This is an external provider: it registers as `impl.<contract>.<name>` and has no `apps` instance.\n'
 			: '';
 		const example = module.example
 			? `## Cluster example\n\n\`\`\`nix\n${String(module.example).trim()}\n\`\`\``
