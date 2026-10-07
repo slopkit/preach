@@ -70,7 +70,7 @@ pkgs.buildNpmPackage {
   version = "0.1.0";
   inherit src;
 
-  npmDepsHash = "sha256-Aoyj+MGaGD+w9QxqyNoqlXwlf8mSe8Xpv3gc3tyhXcA=";
+  npmDepsHash = "sha256-AKgIf3RNs5K1fZAa2AKHsTSXbcQAOGI4e6uVxTfJ/HM=";
 
   preBuild = ''
     export PREACH_MANIFEST=${manifestJson}

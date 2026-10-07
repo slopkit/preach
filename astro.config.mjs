@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import codeblocks from 'starlight-codeblocks';
 
 // The site is driven by environment so one repo renders many projects.
 // `scripts/generate.mjs` writes src/content/docs and generated/sidebar.json
@@ -20,6 +21,15 @@ export default defineConfig({
 			description: process.env.PREACH_DESCRIPTION || undefined,
 			components: {
 				ThemeProvider: './src/components/ThemeProvider.astro',
+			},
+			plugins: [codeblocks()],
+			expressiveCode: {
+				themes: ['github-light'],
+				styleOverrides: {
+					borderRadius: '8px',
+					borderColor: '#D9D5CC',
+					codeBackground: '#F7F5F0',
+				},
 			},
 			head: [
 				{
