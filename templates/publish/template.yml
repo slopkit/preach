@@ -59,6 +59,9 @@ preach:build:
     PREACH_PROJECT_PATH: $[[ inputs.preach_project ]]
     PREACH_REF: $[[ inputs.preach_ref ]]
     PREACH_SHA: $[[ component.sha ]]
+    # Do not let git clean trip on a read-only artifact from an earlier run;
+    # ci-build.sh clears those paths itself.
+    GIT_CLEAN_FLAGS: "-ffdx -e preach-dist -e preach-scripts -e preach-result"
   script:
     - |
       set -euo pipefail
