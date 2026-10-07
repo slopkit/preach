@@ -144,11 +144,9 @@ upload_via_pod() {
       echo "preach: refusing to sync ${prefix}; it has content but no .preach marker" >&2
       exit 1
     fi
-    rclone sync -v /tmp/content "dst:${bucket}/${prefix}" --s3-endpoint "$endpoint"
-    echo "  --- buckets ---"
-    rclone lsd dst: --s3-endpoint "$endpoint" 2>&1 | head
-    echo "  --- ${bucket}/${prefix} sample ---"
-    rclone lsf -R "dst:${bucket}/${prefix}" --s3-endpoint "$endpoint" 2>&1 | head -10
+    rclone sync /tmp/content "dst:${bucket}/${prefix}" --s3-endpoint "$endpoint"
+    printf 'preach-probe' | rclone rcat "dst:${bucket}/preach-probe.txt" --s3-endpoint "$endpoint"
+    rclone lsf "dst:${bucket}" --s3-endpoint "$endpoint" 2>&1 | head -10
     echo "  --- ${bucket}/${prefix} count ---"
     rclone lsf -R "dst:${bucket}/${prefix}" --s3-endpoint "$endpoint" 2>&1 | wc -l
   '
