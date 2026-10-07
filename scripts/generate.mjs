@@ -165,16 +165,17 @@ function nixAdapter(source) {
 		const implementers = contract.implementers.length
 			? contract.implementers.map((n) => `- [\`${n}\`](${href(`modules/${slugify(n)}`)})`).join('\n')
 			: '_None._';
-		const body = [
-			(contract.description || '').trim(),
-			optionsSection('Need options', contract.options),
-			'## Implementers',
-			'',
-			implementers,
-		]
+		const imports = `import OptionList from '../../../components/OptionList.astro';`;
+		const options = contract.options.length
+			? `## Need options\n\n<OptionList options={${JSON.stringify(contract.options)}} />`
+			: '';
+		const body = [(contract.description || '').trim(), options, '## Implementers', '', implementers]
 			.filter(Boolean)
 			.join('\n\n');
-		writePage(`contracts/${slugify(contract.name)}.md`, frontmatter(contract.name, contract.description) + body);
+		writePage(
+			`contracts/${slugify(contract.name)}.mdx`,
+			frontmatter(contract.name, contract.description) + `${imports}\n\n${body}\n`,
+		);
 		contractItems.push({ label: contract.name, slug: `contracts/${slugify(contract.name)}` });
 	}
 	const moduleItems = [];
@@ -186,14 +187,16 @@ function nixAdapter(source) {
 		const external = module.external
 			? 'This is an external implementer: it registers as `impl.<contract>.<name>` and has no `apps` instance.\n'
 			: '';
-		const options = optionsSection('Instance options', module.options);
 		const example = module.example
 			? `## Cluster example\n\n\`\`\`nix\n${String(module.example).trim()}\n\`\`\``
 			: '';
-		const body = [(module.description || '').trim(), external, widgets, options, example]
+		const options = module.options.length
+			? `## Instance options\n\n<OptionList options={${JSON.stringify(module.options)}} />`
+			: '';
+		const body = [(module.description || '').trim(), external, widgets, example, options]
 			.filter(Boolean)
 			.join('\n\n');
-		const imports = `import ContractList from '../../../components/ContractList.astro';`;
+		const imports = `import ContractList from '../../../components/ContractList.astro';\nimport OptionList from '../../../components/OptionList.astro';`;
 		writePage(
 			`modules/${slugify(module.name)}.mdx`,
 			frontmatter(module.name, module.description) + `${imports}\n\n${body}\n`,

@@ -1,0 +1,133 @@
+---
+// Renders a list of options as separated cards. Receives the option records
+// straight from metadata.json (name, type, description, default, example,
+// readOnly). Inline `code` in descriptions is rendered.
+interface Option {
+	name: string;
+	type: string;
+	description?: string;
+	default?: { _type: string; text: string } | null;
+	example?: { _type: string; text: string } | null;
+	readOnly?: boolean;
+}
+
+interface Props {
+	options?: Option[];
+}
+
+const { options = [] } = Astro.props;
+
+const escapeHtml = (s: string) =>
+	s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c] ?? c);
+
+const inline = (s: string) =>
+	escapeHtml(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+const text = (value: Option['default']) => {
+	if (value == null) return null;
+	if (typeof value === 'object' && 'text' in value) return value.text;
+	return JSON.stringify(value);
+};
+---
+
+<ul class="option-list">
+	{
+		options.map((option) => (
+			<li class="option">
+				<div class="option-head">
+					<code class="option-name">{option.name}</code>
+					<span class="option-type">{option.type}</span>
+					{option.readOnly && <span class="option-readonly">read only</span>}
+				</div>
+				{option.description && (
+					<p class="option-description" set:html={inline(option.description)} />
+				)}
+				{(text(option.default) !== null || text(option.example) !== null) && (
+					<dl class="option-facts">
+						{text(option.default) !== null && (
+							<>
+								<dt>Default</dt>
+								<dd>
+									<code>{text(option.default)}</code>
+								</dd>
+							</>
+						)}
+						{text(option.example) !== null && (
+							<>
+								<dt>Example</dt>
+								<dd>
+									<code>{text(option.example)}</code>
+								</dd>
+							</>
+						)}
+					</dl>
+				)}
+			</li>
+		))
+	}
+</ul>
+
+<style>
+	.option-list {
+		list-style: none;
+		margin: 1.25rem 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.9rem;
+	}
+	.option {
+		border: 1px solid var(--sl-color-gray-6);
+		border-left: 3px solid var(--sl-color-accent-low);
+		border-radius: 0.5rem;
+		padding: 0.85rem 1rem;
+		background: var(--sl-color-black);
+	}
+	.option-head {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.option-name {
+		font-size: var(--sl-text-code);
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+	.option-type {
+		margin-left: auto;
+		font-family: var(--sl-font-mono);
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+		background: var(--sl-color-gray-6);
+		border-radius: 999px;
+		padding: 0 0.5rem;
+	}
+	.option-readonly {
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		padding: 0 0.5rem;
+	}
+	.option-description {
+		margin: 0.4rem 0 0;
+		color: var(--sl-color-gray-2);
+	}
+	.option-facts {
+		margin: 0.6rem 0 0;
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.15rem 0.6rem;
+		font-size: var(--sl-text-sm);
+	}
+	.option-facts dt {
+		color: var(--sl-color-gray-3);
+	}
+	.option-facts dd {
+		margin: 0;
+	}
+	.option-facts dd code {
+		overflow-wrap: anywhere;
+	}
+</style>
