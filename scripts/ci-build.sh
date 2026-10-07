@@ -14,6 +14,10 @@ PROJECT_DIR="${3:?project dir required}"
 
 [ -f "$MANIFEST" ] || { echo "preach: manifest not found: $MANIFEST" >&2; exit 1; }
 
+# Self-heal: a previous run may have left read-only Nix store copies behind.
+chmod -R u+w "$PROJECT_DIR/preach-dist" "$PROJECT_DIR/preach-scripts" 2>/dev/null || true
+rm -rf "$PROJECT_DIR/preach-dist" "$PROJECT_DIR/preach-scripts" "$PROJECT_DIR/preach-result"
+
 nix build --impure --no-link \
   --expr "let f = builtins.getFlake \"path:${SRC}\"; in f.lib.x86_64-linux.site { manifest = /. + \"${MANIFEST}\"; }" \
   -o "$PROJECT_DIR/preach-result"

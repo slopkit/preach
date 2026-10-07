@@ -31,6 +31,9 @@ PREFIX="${PREFIX%/}"
 [ -d "$DIST" ] || { echo "preach: dist directory not found: $DIST" >&2; exit 1; }
 [ -f "$DIST/.preach" ] || { echo "preach: dist/.preach marker missing; refusing to publish" >&2; exit 1; }
 
+# Self-heal: an extracted artifact may be read-only from an older run.
+chmod -R u+w "$DIST" 2>/dev/null || true
+
 secret_b64() {
   kubectl get secret "$SECRET" -n "$NS" -o jsonpath="{.data.$1}" 2>/dev/null
 }

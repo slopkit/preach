@@ -92,6 +92,8 @@ preach:publish:
   tags: [nix, k8s]
   needs: [preach:build]
   variables:
+    # Publish only needs the artifact; skip the Git checkout and its cleanup.
+    GIT_STRATEGY: none
     PREACH_PREFIX: $[[ inputs.prefix ]]
     PREACH_TARGET_APP: $[[ inputs.target_app ]]
     PREACH_TARGET_NAMESPACE: $[[ inputs.target_namespace ]]
