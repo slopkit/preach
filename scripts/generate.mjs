@@ -13,6 +13,7 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
@@ -141,7 +142,10 @@ function optionsSection(heading, options) {
 }
 
 function nixAdapter(source) {
-	const metadata = JSON.parse(readFileSync(join(source.path, 'metadata.json'), 'utf8'));
+	const metadataPath = statSync(source.path).isDirectory()
+		? join(source.path, 'metadata.json')
+		: source.path;
+	const metadata = JSON.parse(readFileSync(metadataPath, 'utf8'));
 	const contractItems = [];
 	for (const contract of metadata.contracts) {
 		const implementers = contract.implementers.length
