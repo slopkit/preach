@@ -1,1 +1,95 @@
-/* Preach keeps Starlight's defaults. Put site-specific tweaks here. */
+/* podule theme: paper, ink, IBM Plex, and the bound blue from podule.dev.
+   Overrides Starlight's palette only; the header and footer are untouched. */
+
+:root {
+	--paper: #f7f5f0;
+	--ink: #1b1f24;
+	--muted: #5f6670;
+	--line: #d9d5cc;
+	--bound: #5277c3;
+	--bound-soft: #dce4f5;
+	--bound-deep: #3b5aa0;
+
+	--sl-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+	--sl-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+	--sl-color-white: var(--ink);
+	--sl-color-gray-1: #1b1f24;
+	--sl-color-gray-2: #2b3038;
+	--sl-color-gray-3: var(--muted);
+	--sl-color-gray-4: #8a9098;
+	--sl-color-gray-5: #b9bcc1;
+	--sl-color-gray-6: var(--line);
+	--sl-color-gray-7: #f1efe9;
+	--sl-color-black: var(--paper);
+
+	--sl-color-bg: var(--paper);
+	--sl-color-bg-nav: var(--paper);
+	--sl-color-bg-sidebar: var(--paper);
+	--sl-color-bg-inline-code: #ece8df;
+	--sl-color-hairline-light: var(--line);
+	--sl-color-hairline: var(--line);
+	--sl-color-hairline-shade: var(--line);
+
+	--sl-color-text: var(--ink);
+	--sl-color-text-accent: var(--bound);
+	--sl-color-text-invert: var(--paper);
+	--sl-color-accent-low: var(--bound-soft);
+	--sl-color-accent: var(--bound);
+	--sl-color-accent-high: var(--bound-deep);
+
+	--preach-card: #ffffff;
+	--preach-card-border: var(--line);
+	--preach-accent: var(--bound);
+}
+
+:root[data-theme="dark"] {
+	--sl-color-white: #f7f5f0;
+	--sl-color-gray-1: #f2f0ea;
+	--sl-color-gray-2: #dad7cf;
+	--sl-color-gray-3: #a7adb5;
+	--sl-color-gray-4: #7b828b;
+	--sl-color-gray-5: #4a5058;
+	--sl-color-gray-6: #333a42;
+	--sl-color-gray-7: #22272e;
+	--sl-color-black: #14171b;
+
+	--sl-color-bg: #14171b;
+	--sl-color-bg-nav: #14171b;
+	--sl-color-bg-sidebar: #14171b;
+	--sl-color-bg-inline-code: #22272e;
+	--sl-color-hairline-light: #333a42;
+	--sl-color-hairline: #333a42;
+	--sl-color-hairline-shade: #333a42;
+
+	--sl-color-text: #e8e6e0;
+	--sl-color-text-accent: #8aa6e8;
+	--sl-color-text-invert: #14171b;
+	--sl-color-accent-low: #26324a;
+	--sl-color-accent: #8aa6e8;
+	--sl-color-accent-high: #b8c9f2;
+
+	--preach-card: #1b2027;
+	--preach-card-border: #333a42;
+	--preach-accent: #8aa6e8;
+}
+
+/* A little of the site's type rhythm. */
+h1,
+h2,
+h3,
+h4 {
+	letter-spacing: -0.01em;
+}
+
+.sl-markdown-content :not(pre) > code {
+	border-radius: 4px;
+}
+
+/* Keep inline code and cards on the paper palette. */
+.sl-markdown-content table {
+	border-collapse: collapse;
+}
+.sl-markdown-content table th {
+	background: var(--sl-color-bg-sidebar);
+}
