@@ -1,0 +1,130 @@
+# SlopKit Preach publish component — build a Starlight docs site and push it
+# into a SlopKit Push static website's S3 bucket under a key prefix.
+#
+# Include from a docs project, target a website project:
+#
+#   include:
+#     - component: $CI_SERVER_FQDN/slopkit/preach/publish@main
+#       inputs:
+#         docs_command: nix build .#docs
+#         docs_path: result
+#         title: podule
+#         target_app: podule-website
+#         prefix: docs
+#
+# The build job runs on a nix runner; publish runs on a nix+k8s runner with
+# access to the target cluster.
+spec:
+  inputs:
+    stage:
+      default: docs
+      description: Pipeline stage for the preach jobs
+    preach_project:
+      default: slopkit/preach
+      description: Repo path of preach, prefetched into the nix store
+    preach_ref:
+      default: main
+      description: Preach git ref to build from
+    docs_command:
+      default: ""
+      description: Shell command that produces the docs directory (for example `nix build .#docs`)
+    docs_path:
+      default: docs
+      description: Docs directory relative to the project root
+    title:
+      default: Docs
+      description: Starlight site title
+    description:
+      default: ""
+      description: Starlight site description
+    base:
+      default: /docs
+      description: URL base path the site is served from
+    site:
+      default: ""
+      description: Canonical site URL for metadata and sitemap
+    prefix:
+      default: docs
+      description: Key prefix in the target bucket (must match base without slashes)
+    target_app:
+      description: Target Push app name (its namespace and S3 secret)
+    target_namespace:
+      default: ""
+      description: Target namespace, defaults to target_app
+---
+.preach:auth:
+  before_script:
+    - |
+      mkdir -p "${HOME}/.config/nix"
+      if [ -n "${CI_JOB_TOKEN:-}" ] && [ -n "${CI_SERVER_HOST:-}" ]; then
+        if [ ! -f "${HOME}/.config/nix/nix.conf" ] || ! grep -q '^access-tokens' "${HOME}/.config/nix/nix.conf"; then
+          printf 'experimental-features = nix-command flakes\naccess-tokens = %s=%s\n' \
+            "$CI_SERVER_HOST" "$CI_JOB_TOKEN" >> "${HOME}/.config/nix/nix.conf"
+        fi
+      fi
+
+preach:build:
+  extends: .preach:auth
+  stage: $[[ inputs.stage ]]
+  tags: [nix]
+  variables:
+    PREACH_PROJECT_PATH: $[[ inputs.preach_project ]]
+    PREACH_REF: $[[ inputs.preach_ref ]]
+  script:
+    - |
+      set -euo pipefail
+      if [ -n "$[[ inputs.docs_command ]]" ]; then
+        eval "$[[ inputs.docs_command ]]"
+      fi
+      if [ -n "${PREACH_SRC:-}" ] && [ -f "${PREACH_SRC}/scripts/generate.mjs" ]; then
+        src="$PREACH_SRC"
+      else
+        url="git+https://${CI_SERVER_HOST}/${PREACH_PROJECT_PATH}?ref=${PREACH_REF}"
+        src="$(nix flake prefetch --json "$url" | jq -r .storePath)"
+      fi
+      rm -rf "$CI_PROJECT_DIR/.preach-build"
+      mkdir -p "$CI_PROJECT_DIR/.preach-build"
+      cp -r "$src"/. "$CI_PROJECT_DIR/.preach-build/"
+      chmod -R u+w "$CI_PROJECT_DIR/.preach-build"
+      cd "$CI_PROJECT_DIR/.preach-build"
+      nix run nixpkgs#bun -- install --frozen-lockfile
+      PREACH_DOCS="$CI_PROJECT_DIR/$[[ inputs.docs_path ]]" \
+      PREACH_TITLE="$[[ inputs.title ]]" \
+      PREACH_DESCRIPTION="$[[ inputs.description ]]" \
+      PREACH_BASE="$[[ inputs.base ]]" \
+      PREACH_SITE="$[[ inputs.site ]]" \
+        nix run nixpkgs#bun -- run preach
+      mkdir -p "$CI_PROJECT_DIR/preach-dist"
+      cp -r dist/. "$CI_PROJECT_DIR/preach-dist/"
+  artifacts:
+    paths:
+      - preach-dist/
+    expire_in: 1 day
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+preach:publish:
+  extends: .preach:auth
+  stage: $[[ inputs.stage ]]
+  tags: [nix, k8s]
+  needs: [preach:build]
+  variables:
+    PREACH_PROJECT_PATH: $[[ inputs.preach_project ]]
+    PREACH_REF: $[[ inputs.preach_ref ]]
+    PREACH_PREFIX: $[[ inputs.prefix ]]
+    PREACH_TARGET_APP: $[[ inputs.target_app ]]
+    PREACH_TARGET_NAMESPACE: $[[ inputs.target_namespace ]]
+  script:
+    - |
+      set -euo pipefail
+      if [ -n "${PREACH_SRC:-}" ] && [ -f "${PREACH_SRC}/scripts/publish.sh" ]; then
+        src="$PREACH_SRC"
+      else
+        url="git+https://${CI_SERVER_HOST}/${PREACH_PROJECT_PATH}?ref=${PREACH_REF}"
+        src="$(nix flake prefetch --json "$url" | jq -r .storePath)"
+      fi
+      PREACH_DIST="$CI_PROJECT_DIR/preach-dist" bash "$src/scripts/publish.sh"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
