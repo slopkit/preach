@@ -1,0 +1,65 @@
+---
+import EditLink from 'virtual:starlight/components/EditLink';
+import LastUpdated from 'virtual:starlight/components/LastUpdated';
+import Pagination from 'virtual:starlight/components/Pagination';
+
+const showSiteFooter = process.env.PREACH_SITE !== '';
+---
+
+<footer class="sl-flex">
+	<div class="meta sl-flex">
+		<EditLink />
+		<LastUpdated />
+	</div>
+	<Pagination />
+</footer>
+
+{
+	showSiteFooter && (
+		<div class="site-footer">
+			<div>Created by Nix and Kubernetes enthusiasts. A result of NixCon 2026 discussions.</div>
+			<div class="site-footer-links">
+				<a href="https://gitlab.techtailors.net/podule/packages">Source</a>
+				<a href="https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12">EUPL-1.2</a>
+				<a href="https://matrix.to/#/!VhbWwlUdjHkamKnfrK:nixos.org?via=nixos.org&via=matrix.org&via=nixos.dev">
+					Matrix
+				</a>
+			</div>
+		</div>
+	)
+}
+
+<style>
+	@layer starlight.core {
+		footer {
+			flex-direction: column;
+			gap: 1.5rem;
+		}
+		.meta {
+			gap: 0.75rem 3rem;
+			justify-content: space-between;
+			flex-wrap: wrap;
+			margin-top: 3rem;
+			font-size: var(--sl-text-sm);
+			color: var(--sl-color-gray-3);
+		}
+		.site-footer {
+			display: flex;
+			justify-content: space-between;
+			gap: 24px;
+			flex-wrap: wrap;
+			margin-top: 3rem;
+			padding: 1.5rem 0 0;
+			border-top: 1px solid var(--sl-color-hairline);
+			color: var(--sl-color-gray-3);
+			font-size: 15px;
+		}
+		.site-footer-links a {
+			color: var(--sl-color-text);
+			margin-left: 18px;
+		}
+		.site-footer-links a:first-child {
+			margin-left: 0;
+		}
+	}
+</style>

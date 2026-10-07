@@ -76,11 +76,30 @@
 }
 
 /* A little of the site's type rhythm. */
+:root {
+	--sl-text-base: 1.0625rem;
+	--sl-line-height: 1.55;
+	--sl-content-width: 50rem;
+}
+
 h1,
 h2,
 h3,
 h4 {
 	letter-spacing: -0.01em;
+}
+
+/* Buttons match the site's `.btn`. */
+.sl-link-button {
+	border-radius: 6px;
+	padding: 0.7rem 1.1rem;
+	font-weight: 500;
+}
+.sl-link-button.primary,
+.sl-link-button[data-variant="primary"] {
+	background: var(--sl-color-text);
+	color: var(--sl-color-bg);
+	border-color: var(--sl-color-text);
 }
 
 .sl-markdown-content :not(pre) > code {

@@ -21,6 +21,9 @@ export default defineConfig({
 			description: process.env.PREACH_DESCRIPTION || undefined,
 			components: {
 				ThemeProvider: './src/components/ThemeProvider.astro',
+				Header: './src/components/Header.astro',
+				SiteTitle: './src/components/SiteTitle.astro',
+				Footer: './src/components/Footer.astro',
 			},
 			plugins: [codeblocks()],
 			expressiveCode: {

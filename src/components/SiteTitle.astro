@@ -1,0 +1,30 @@
+---
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+const site = process.env.PREACH_SITE || '';
+const suffix = site ? site.replace(/^https?:\/\//, '').replace(/\/+$/, '') : '';
+---
+
+<a href={site || siteTitleHref} class="site-title sl-flex">
+	<span translate="no">{siteTitle}</span>
+	{suffix && <small>{suffix}</small>}
+</a>
+
+<style>
+	@layer starlight.core {
+		.site-title {
+			align-items: baseline;
+			gap: 0.6rem;
+			font-size: var(--sl-text-h4);
+			font-weight: 600;
+			color: var(--sl-color-text);
+			text-decoration: none;
+			white-space: nowrap;
+			min-width: 0;
+		}
+		.site-title small {
+			color: var(--sl-color-gray-3);
+			font-weight: 400;
+			font-size: var(--sl-text-sm);
+		}
+	}
+</style>

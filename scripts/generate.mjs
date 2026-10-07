@@ -332,29 +332,61 @@ for (const source of manifest.sources) {
 	sidebar.push(...adapter(source));
 }
 
-// Home page: the manifest title plus links into every source.
+// Home page: a splash hero and link cards, one per source group.
 const title = manifest.title || 'Docs';
 const description = manifest.description || '';
-const flat = [];
-const collect = (items) => {
+const groups = sidebar.filter((g) => g.label !== 'Overview');
+
+const firstSlug = (group) => {
+	const stack = [...(group.items || [])];
+	while (stack.length) {
+		const item = stack.shift();
+		if (item.slug) return item.slug;
+		if (item.items) stack.unshift(...item.items);
+	}
+	return null;
+};
+const allSlugs = new Set();
+const collectSlugs = (items) => {
 	for (const item of items || []) {
-		if (item.slug && item.slug !== 'index') flat.push(item);
-		if (item.items) collect(item.items);
+		if (item.slug) allSlugs.add(item.slug);
+		if (item.items) collectSlugs(item.items);
 	}
 };
-for (const group of sidebar) collect(group.items);
-writePage(
-	'index.md',
-	frontmatter(title, description) +
-		[
-			description,
-			'## Contents',
-			'',
-			flat.map((item) => `- [\`${item.label}\`](${href(item.slug)})`).join('\n'),
-		]
-			.filter(Boolean)
-			.join('\n\n'),
-);
+for (const group of groups) collectSlugs(group.items);
+
+const knownCards = {
+	'getting-started': ['Get started', 'Install the example cluster and render a manifest.'],
+	'contracts-needs-providers': ['Concepts', 'Why contracts, needs, and providers exist.'],
+	capabilities: ['Reference', 'Contracts, modules, kernel, and the capabilities matrix.'],
+};
+const cards = groups
+	.map((group) => {
+		const slug = firstSlug(group);
+		if (!slug) return null;
+		const [cardTitle, cardDescription] = knownCards[slug] || [group.label, `Browse ${group.label}.`];
+		return `\t<LinkCard title=${JSON.stringify(cardTitle)} href=${JSON.stringify(href(slug))} description=${JSON.stringify(cardDescription)} />`;
+	})
+	.filter(Boolean);
+
+const heroActions = [];
+if (allSlugs.has('getting-started')) {
+	heroActions.push(`    - text: Get started\n      link: ${href('getting-started')}\n      icon: right-arrow`);
+}
+if (allSlugs.has('capabilities')) {
+	heroActions.push(`    - text: Reference\n      link: ${href('capabilities')}\n      variant: minimal`);
+}
+
+const home = ['---', `title: ${JSON.stringify(title)}`];
+if (description) home.push(`description: ${JSON.stringify(description)}`);
+home.push('template: splash');
+if (description || heroActions.length) {
+	home.push('hero:');
+	if (description) home.push(`  tagline: ${JSON.stringify(description)}`);
+	if (heroActions.length) home.push('  actions:', ...heroActions);
+}
+home.push('---', '', `import { CardGrid, LinkCard } from '@astrojs/starlight/components';`, '', '<CardGrid>', ...cards, '</CardGrid>', '');
+writePage('index.mdx', home.join('\n'));
 sidebar.unshift({ label: 'Overview', items: [{ label: 'Overview', link: '/' }] });
 
 const sourcePages = walk(contentDir).map((file) => relative(contentDir, file));
