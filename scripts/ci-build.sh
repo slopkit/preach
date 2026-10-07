@@ -19,8 +19,9 @@ nix build --impure --no-link \
   -o "$PROJECT_DIR/preach-result"
 
 mkdir -p "$PROJECT_DIR/preach-dist" "$PROJECT_DIR/preach-scripts"
-cp -rL "$PROJECT_DIR/preach-result/." "$PROJECT_DIR/preach-dist/"
-cp "$SRC/scripts/publish.sh" "$PROJECT_DIR/preach-scripts/"
-# Nix store files are read-only; the runner must be able to clean them up.
-chmod -R u+w "$PROJECT_DIR/preach-dist" "$PROJECT_DIR/preach-scripts"
+# --no-preserve=mode: Nix store files are read-only, and the runner must be
+# able to clean the staged artifact up on the next job.
+cp -rL --no-preserve=mode "$PROJECT_DIR/preach-result/." "$PROJECT_DIR/preach-dist/"
+cp --no-preserve=mode "$SRC/scripts/publish.sh" "$PROJECT_DIR/preach-scripts/"
+chmod -R a+rwX "$PROJECT_DIR/preach-dist" "$PROJECT_DIR/preach-scripts"
 echo "preach: staged $(find "$PROJECT_DIR/preach-dist" -type f | wc -l) file(s)"
