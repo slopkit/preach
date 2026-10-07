@@ -145,17 +145,16 @@ function optionsSection(heading, options) {
 }
 
 function capabilitiesPage(metadata) {
-	const modules = metadata.modules.map((m) => m.name);
-	const byName = Object.fromEntries(metadata.modules.map((m) => [m.name, m]));
-	const header = `| Contract | ${modules.map((n) => `[${n}](${href(`modules/${slugify(n)}`)})`).join(' | ')} |`;
-	const rule = `| --- | ${modules.map(() => '---').join(' | ')} |`;
-	const rows = metadata.contracts.map(
-		(c) =>
-			`| [\`${c.name}\`](${href(`contracts/${slugify(c.name)}`)}) | ${modules
-				.map((n) => (byName[n].implements.includes(c.name) ? '✓' : ''))
-				.join(' | ')} |`,
-	);
-	return [header, rule, ...rows].join('\n');
+	const moduleLink = (n) => `[\`${n}\`](${href(`modules/${slugify(n)}`)})`;
+	const contractLink = (c) => `[\`${c}\`](${href(`contracts/${slugify(c)}`)})`;
+	const rows = metadata.contracts.map((c) => {
+		const implementers = c.implementers.map(moduleLink);
+		const consumers = metadata.modules.filter((m) => m.needs.includes(c.name)).map((m) => moduleLink(m.name));
+		return `| ${contractLink(c.name)} | ${implementers.length ? implementers.join(', ') : '—'} | ${
+			consumers.length ? consumers.join(', ') : '—'
+		} |`;
+	});
+	return ['| Contract | Implemented by | Needed by |', '| --- | --- | --- |', ...rows].join('\n');
 }
 
 function nixAdapter(source) {
@@ -229,8 +228,8 @@ function nixAdapter(source) {
 	writePage('kernel.md', frontmatter('Kernel', 'The cluster kernel: providers and secretRef.') + kernelBody);
 	writePage(
 		'capabilities.md',
-		frontmatter('Capabilities', 'Which module implements which contract.') +
-			'Which module implements which contract. Rows are contracts, columns are modules; a check means the module can be bound as that contract.\n\n' +
+		frontmatter('Capabilities', 'Every contract with the modules that implement it and need it.') +
+			'Every contract, the modules that **implement** it (can be bound as it), and the modules that **need** it. A dash means none in this catalog.\n\n' +
 			capabilitiesPage(metadata) +
 			'\n',
 	);
