@@ -4,14 +4,17 @@ Starlight docs site + `slopkit/preach/publish` CI component. See README.md.
 
 ## Layout
 
-- `scripts/generate.mjs` — docs directory to Starlight content and `generated/sidebar.json`.
-- `scripts/publish.sh` — upload `dist/` to a Push app's S3 bucket under a prefix.
+- `flake.nix` / `nix/site.nix` — `lib.<system>.site { manifest }`, hermetic `buildNpmPackage`.
+- `scripts/generate.mjs` — manifest to Starlight content; adapters `markdown`, `nix`, `cli`.
+- `scripts/finalize.mjs` — `.preach` marker, `llms.txt`, `llms-full.txt`, `raw/`.
+- `scripts/publish.sh` — guard + `rclone sync` (local rclone, else rclone pod).
+- `scripts/ci-build.sh` — CI build step, kept out of the component YAML.
 - `templates/publish/template.yml` — CI component (`preach:build`, `preach:publish`).
-- `src/` — Starlight site. `src/content/docs` and `generated/` are build output.
+- `test/fixture/` — fixture manifest and sources for `.#site`.
 
 ## Conventions
 
-- Bun for the site. Build with `bun run preach`, never `astro build` alone.
-- `PREACH_DOCS` is required at build time.
-- Do not add a `flake.nix`; CI uses `nix run nixpkgs#bun`.
-- Publish must stay additive (`rclone copy`). Never delete the target bucket.
+- The committed manifest is Nix (`preach.nix`); `nix/site.nix` copies each
+  source into the store with `builtins.path` and hands the generator JSON.
+- Publish must stay additive within the prefix and guarded by `.preach`.
+- Keep CI YAML thin; put logic in `scripts/`.

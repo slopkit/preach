@@ -1,0 +1,37 @@
+{
+  "revision": "fixture",
+  "contracts": [
+    {
+      "name": "http",
+      "description": "HTTP exposure.",
+      "implementers": ["traefik"],
+      "options": [
+        {
+          "name": "host",
+          "type": "null or string",
+          "description": "Fully qualified host.",
+          "readOnly": false,
+          "default": { "_type": "literalExpression", "text": "null" }
+        }
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "name": "traefik",
+      "description": "Traefik ingress controller.",
+      "implements": ["http"],
+      "needs": ["dns"],
+      "external": false,
+      "options": []
+    }
+  ],
+  "kernel": {
+    "providers": [
+      { "name": "http", "type": "provider", "description": "Default http implementer.", "readOnly": false }
+    ],
+    "secretRef": [
+      { "name": "name", "type": "string", "description": "Secret object name.", "readOnly": false }
+    ]
+  }
+}

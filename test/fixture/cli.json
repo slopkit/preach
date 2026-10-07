@@ -1,0 +1,29 @@
+{
+  "name": "fixture",
+  "version": "1.0.0",
+  "about": "Fixture CLI.",
+  "usage": "fixture [OPTIONS] <COMMAND>",
+  "commands": [
+    {
+      "name": "render",
+      "about": "Render a thing.",
+      "usage": "fixture render [OPTIONS] <PATH>",
+      "args": [{ "name": "PATH", "required": true, "help": "Path to render." }],
+      "options": [
+        {
+          "long": "--output",
+          "short": "-o",
+          "valueName": "PATH",
+          "help": "Output path.",
+          "default": null,
+          "possibleValues": ["json", "yaml"],
+          "takesValue": true,
+          "multiple": false
+        }
+      ],
+      "env": [{ "name": "FIXTURE_HOME", "help": "Home directory." }],
+      "examples": [{ "description": "Render JSON.", "code": "fixture render --output json ./in" }]
+    },
+    { "name": "version", "about": "Print the version.", "usage": "fixture version" }
+  ]
+}

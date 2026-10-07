@@ -5,9 +5,10 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "generate": "bun scripts/generate.mjs",
+    "generate": "node scripts/generate.mjs",
     "build": "astro build",
-    "preach": "bun scripts/generate.mjs && astro build",
+    "finalize": "node scripts/finalize.mjs",
+    "preach": "node scripts/generate.mjs && astro build && node scripts/finalize.mjs",
     "preview": "astro preview"
   },
   "dependencies": {

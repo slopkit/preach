@@ -1,5 +1,5 @@
-# SlopKit Preach publish component — build a Starlight docs site and push it
-# into a SlopKit Push static website's S3 bucket under a key prefix.
+# SlopKit Preach publish component — build a Starlight docs site from a manifest
+# and push it into a SlopKit Push static website's S3 bucket under a key prefix.
 #
 # Include from a docs project, target a website project:
 #
@@ -7,13 +7,12 @@
 #     - component: $CI_SERVER_FQDN/slopkit/preach/publish@main
 #       inputs:
 #         docs_command: nix build .#docs
-#         docs_path: result
-#         title: podule
 #         target_app: podule-website
 #         prefix: docs
 #
-# The build job runs on a nix runner. Publish runs on a k8s runner and needs
-# only kubectl, so it works on any cluster-connected runner.
+# The build job runs on a nix runner; the site build is hermetic and driven by
+# scripts/ci-build.sh in preach. Publish runs on a k8s runner and needs only
+# kubectl.
 spec:
   inputs:
     stage:
@@ -25,27 +24,15 @@ spec:
     preach_ref:
       default: main
       description: Preach git ref to build from
+    manifest:
+      default: preach.nix
+      description: Path to the committed preach manifest, relative to the project
     docs_command:
       default: ""
-      description: Shell command that produces the docs directory (for example `nix build .#docs`)
-    docs_path:
-      default: docs
-      description: Docs directory relative to the project root
-    title:
-      default: Docs
-      description: Starlight site title
-    description:
-      default: ""
-      description: Starlight site description
-    base:
-      default: /docs
-      description: URL base path the site is served from
-    site:
-      default: ""
-      description: Canonical site URL for metadata and sitemap
+      description: Shell command that produces generated docs (for example `nix build .#docs`)
     prefix:
       default: docs
-      description: Key prefix in the target bucket (must match base without slashes)
+      description: Key prefix in the target bucket (must match the manifest base)
     target_app:
       description: Target Push app name (its namespace and S3 secret)
     target_namespace:
@@ -76,34 +63,13 @@ preach:build:
       if [ -n "$[[ inputs.docs_command ]]" ]; then
         eval "$[[ inputs.docs_command ]]"
       fi
-      if [ -n "${PREACH_SRC:-}" ] && [ -f "${PREACH_SRC}/scripts/generate.mjs" ]; then
+      if [ -n "${PREACH_SRC:-}" ] && [ -f "${PREACH_SRC}/flake.nix" ]; then
         src="$PREACH_SRC"
       else
         url="git+https://${CI_SERVER_HOST}/${PREACH_PROJECT_PATH}?ref=${PREACH_REF}"
-        tmp="$(mktemp)"
-        nix flake prefetch --json "$url" >"$tmp"
-        if command -v jq >/dev/null 2>&1; then
-          src="$(jq -r .storePath "$tmp")"
-        else
-          src="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["storePath"])' "$tmp")"
-        fi
-        rm -f "$tmp"
+        src="$(nix flake prefetch --json "$url" | python3 -c 'import json,sys; print(json.load(sys.stdin)["storePath"])')"
       fi
-      rm -rf "$CI_PROJECT_DIR/.preach-build"
-      mkdir -p "$CI_PROJECT_DIR/.preach-build"
-      cp -r "$src"/. "$CI_PROJECT_DIR/.preach-build/"
-      chmod -R u+w "$CI_PROJECT_DIR/.preach-build"
-      cd "$CI_PROJECT_DIR/.preach-build"
-      nix run nixpkgs#bun -- install --frozen-lockfile
-      PREACH_DOCS="$CI_PROJECT_DIR/$[[ inputs.docs_path ]]" \
-      PREACH_TITLE="$[[ inputs.title ]]" \
-      PREACH_DESCRIPTION="$[[ inputs.description ]]" \
-      PREACH_BASE="$[[ inputs.base ]]" \
-      PREACH_SITE="$[[ inputs.site ]]" \
-        nix run nixpkgs#bun -- run preach
-      mkdir -p "$CI_PROJECT_DIR/preach-dist" "$CI_PROJECT_DIR/preach-scripts"
-      cp -r dist/. "$CI_PROJECT_DIR/preach-dist/"
-      cp scripts/publish.sh "$CI_PROJECT_DIR/preach-scripts/"
+      bash "$src/scripts/ci-build.sh" "$src" "$CI_PROJECT_DIR/$[[ inputs.manifest ]]" "$CI_PROJECT_DIR"
   artifacts:
     paths:
       - preach-dist/

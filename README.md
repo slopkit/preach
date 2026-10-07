@@ -1,50 +1,60 @@
 # preach
 
 Astro Starlight documentation sites, published into a SlopKit Push website
-under a path prefix.
-
-Preach adds a CI job to a docs project. On a push to the default branch it
-builds the docs and uploads them to a target website's S3 bucket at a key
-prefix, so they are served on that website's existing domain:
+under a path prefix. A project lists its docs as sources; each stack has an
+adapter; the built site lands on the target website's existing domain.
 
 ```
 rig.slopkit.dev/docs/
 ```
 
-It reuses the website's Ingress, bucket, and TLS certificate. Push static
-deploys use `rclone copy`, never `sync --delete`, so the docs survive every
-redeploy of the website.
+Preach reuses the website's Ingress, bucket, and TLS certificate. Push static
+deploys use `rclone copy`, and preach uses `rclone sync` on its own prefix, so
+the docs survive and prune independently of the website.
 
-## How it works
+## Manifest
 
+A project commits a `preach.nix`:
+
+```nix
+{
+  title = "podule";
+  description = "podule reference";
+  site = "https://podule.dev";
+  base = "/docs";
+  sources = [
+    { format = "markdown"; label = "Guides"; path = ./docs; exclude = [ "research" ]; }
+    { format = "nix";      label = "Reference"; path = ./result; }
+    { format = "cli";      label = "CLI"; path = ./cli.json; }
+  ];
+}
 ```
-docs project                        website project
-  metadata.json + markdown            static S3 bucket (Garage)
-        │                                     ▲
-  preach:build (nix) ── dist/ ──> preach:publish (nix,k8s) ── rclone copy docs/
-        │
-  Starlight site (base=/docs)
-```
 
-- `scripts/generate.mjs` turns the docs directory into Starlight content. If
-  `metadata.json` is present, it generates a typed reference (contracts,
-  modules, kernel) and a sidebar; otherwise it copies a markdown tree.
-- `astro build` writes `dist/`.
-- `scripts/publish.sh` reads the target app's S3 secret and uploads `dist/`
-  under the prefix.
+Sources are rendered in order, one sidebar group each. `base` and the component
+`prefix` must match.
+
+Formats:
+
+- `markdown` — a directory of `.md`/`.mdx`, minus a blacklist. Default blacklist
+  (any path segment): `superpowers`, `.superpowers`, `node_modules`, `.git`.
+  Add `exclude` for project-specific internal docs.
+- `nix` — a podule `metadata.json` directory. Renders contracts, modules, and
+  the kernel as styled pages with `nix` fences (Shiki highlights them).
+- `cli` — a structured `clap` JSON (see `scripts/generate.mjs` for the shape).
+  One page per command, options table, subcommand tree, examples.
+
+The site also writes `llms.txt`, `llms-full.txt`, and `raw/<slug>.md` under the
+base, for agents.
 
 ## Use it
 
-Add the component to the docs project's `.gitlab-ci.yml`:
+Add the component to the docs project:
 
 ```yaml
 include:
   - component: $CI_SERVER_FQDN/slopkit/preach/publish@main
     inputs:
       docs_command: nix build .#docs
-      docs_path: result
-      title: podule
-      site: https://podule.dev
       target_app: podule-website
       prefix: docs
 
@@ -52,30 +62,38 @@ stages:
   - docs
 ```
 
-`target_app` is the Push app name of the website. Its namespace defaults to the
-same name, and its S3 secret is `<target_app>-s3`.
+`target_app` is the Push app name of the website; its namespace defaults to the
+same name and its S3 secret is `<target_app>-s3`. The commit manifest defaults
+to `preach.nix`.
 
-The `base` (URL) and `prefix` (bucket key) must match: the site is built to be
-served from `/<prefix>/`.
+## Guard
 
-## Docs input
+The `docs` prefix must be empty or already contain the `.preach` marker that
+preach writes into every build. Otherwise publish refuses: the prefix belongs to
+someone else. Publish uses `rclone sync`, so it prunes removed pages but never
+touches anything outside the prefix.
 
-Give `PREACH_DOCS` a directory:
+To migrate an existing `/docs/` to preach, clear the prefix or delete its keys
+once, then publish.
 
-- With `metadata.json`: the file schema is in
-  [`metadata.md`](https://gitlab.techtailors.net/podule/packages/-/blob/main/docs/metadata.md).
-  Preach generates `contracts/*`, `modules/*`, and `kernel` pages, and copies
-  `getting-started.md`, `metadata.md`, and any other markdown at the root.
-- Without `metadata.json`: every `.md`/`.mdx` under the directory is copied,
-  and the sidebar follows the tree.
+## Design
+
+- `flake.nix` — `lib.<system>.site { manifest }` builds the site with
+  `buildNpmPackage` (hermetic, pinned).
+- `nix/site.nix` — copies each source into the store and runs the generator.
+- `scripts/generate.mjs` — adapters (`markdown`, `nix`, `cli`).
+- `scripts/finalize.mjs` — `.preach`, `llms.txt`, `llms-full.txt`, raw markdown.
+- `scripts/publish.sh` — guard + `rclone sync` (local rclone, else rclone pod).
+- `templates/publish/template.yml` — the CI component.
 
 ## Local development
 
+Build the fixture site hermetically:
+
 ```bash
-bun install
-PREACH_DOCS=/path/to/docs PREACH_BASE=/docs PREACH_TITLE=podule \
-  bun run preach
-bun run preview
+nix build .#site
 ```
 
-`PREACH_DOCS` is required. `bun run build` skips generation; use `bun run preach`.
+To work on the site itself, `npm install` then `npx astro dev` after generating
+content. The generator reads a compiled JSON manifest from `PREACH_MANIFEST`;
+`nix/site.nix` produces it from `preach.nix`.
