@@ -10,18 +10,29 @@
 }:
 let
   m = import manifest;
+  defaultExclude = [
+    "superpowers"
+    ".superpowers"
+    "node_modules"
+    ".git"
+  ];
   # builtins.path copies each source into the store and returns the store path,
-  # so the generator reads a path that exists inside the sandbox.
-  sources = map (
+  # so the generator reads a path that exists inside the sandbox. The filter
+  # keeps blacklisted directories out of the store entirely.
+  copied = map (
     s:
-    s
-    // {
-      path = toString (builtins.path {
+    {
+      source = s;
+      path = builtins.path {
         inherit (s) path;
         name = "preach-source";
-      });
+        filter =
+          path: _type:
+          !(builtins.elem (baseNameOf path) (defaultExclude ++ (s.exclude or [ ])));
+      };
     }
   ) m.sources;
+  sources = map (c: c.source // { path = toString c.path; }) copied;
   compiled = {
     title = m.title or "Docs";
     description = m.description or "";
@@ -32,8 +43,8 @@ let
     inherit sources;
   };
   manifestJson = pkgs.writeText "preach.manifest.json" (builtins.toJSON compiled);
-  # Force every source into the sandbox closure.
-  sourcePaths = map (s: toString s.path) m.sources;
+  # Reference the copied store paths so the derivation depends on them.
+  sourcePaths = map (c: c.path) copied;
 
   src = lib.cleanSourceWith {
     src = ../.;
