@@ -14,6 +14,7 @@
 # scripts/ci-build.sh in preach. Publish runs on a k8s runner and needs only
 # kubectl.
 spec:
+  component: [version, reference, sha]
   inputs:
     stage:
       default: docs
