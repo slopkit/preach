@@ -95,13 +95,18 @@ upload_local() {
 }
 
 upload_via_pod() {
-  local loader="preach-loader"
+  local loader="preach-loader-${CI_JOB_ID:-$$}"
   local image="docker.io/rclone/rclone:1.69.3"
   local override rel parent
   override="$(printf '{"spec":{"containers":[{"name":"loader","image":"%s","command":["/bin/sh","-c","sleep 600"],"envFrom":[{"secretRef":{"name":"%s"}}],"volumeMounts":[{"name":"content","mountPath":"/tmp/content"}]}],"volumes":[{"name":"content","emptyDir":{}}]}}' "$image" "$SECRET")"
 
-  kubectl delete pod "$loader" -n "$NS" --ignore-not-found=true --wait=false >/dev/null 2>&1 || true
-  kubectl run "$loader" -n "$NS" --image="$image" --restart=Never --overrides="$override"
+  # Clear leftovers (a legacy fixed name, and any labelled pod) and wait, so the
+  # run below cannot race a terminating pod.
+  kubectl delete pod -n "$NS" preach-loader --ignore-not-found=true --wait=true >/dev/null 2>&1 || true
+  kubectl delete pod -n "$NS" -l preach-loader=true --ignore-not-found=true --wait=true >/dev/null 2>&1 || true
+  trap "kubectl delete pod $loader -n $NS --ignore-not-found=true --wait=false >/dev/null 2>&1 || true" EXIT
+
+  kubectl run "$loader" -n "$NS" --image="$image" --restart=Never --labels=preach-loader=true --overrides="$override"
   kubectl wait --for=condition=Ready "pod/${loader}" -n "$NS" --timeout=120s
 
   while IFS= read -r rel; do
