@@ -67,7 +67,8 @@ preach:build:
         src="$PREACH_SRC"
       else
         url="git+https://${CI_SERVER_HOST}/${PREACH_PROJECT_PATH}?ref=${PREACH_REF}"
-        src="$(nix flake prefetch --json "$url" | python3 -c 'import json,sys; print(json.load(sys.stdin)["storePath"])')"
+        src="$(nix flake prefetch --json "$url" | tr -d '\n' | sed -n 's/.*"storePath":"\([^"]*\)".*/\1/p')"
+        [ -n "$src" ] || { echo "preach: prefetch failed for $url" >&2; exit 1; }
       fi
       bash "$src/scripts/ci-build.sh" "$src" "$CI_PROJECT_DIR/$[[ inputs.manifest ]]" "$CI_PROJECT_DIR"
   artifacts:
