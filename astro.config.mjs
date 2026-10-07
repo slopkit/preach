@@ -18,6 +18,7 @@ export default defineConfig({
 		starlight({
 			title: process.env.PREACH_TITLE || 'Docs',
 			description: process.env.PREACH_DESCRIPTION || undefined,
+			defaultTheme: 'light',
 			head: [
 				{
 					tag: 'link',
