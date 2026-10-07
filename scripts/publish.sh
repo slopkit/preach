@@ -121,8 +121,7 @@ upload_via_pod() {
 
   local staged
   staged="$(kubectl exec -n "$NS" "$loader" -- find /tmp/content -type f 2>/dev/null | wc -l)"
-  echo "  staged ${staged} file(s) in the pod"
-  echo "  target bucket=${bucket} prefix=${PREFIX} endpoint=${endpoint}"
+  echo "  staged ${staged} file(s)"
 
   kubectl exec -n "$NS" "$loader" -- /bin/sh -c '
     set -eu
@@ -134,7 +133,6 @@ upload_via_pod() {
     export RCLONE_CONFIG_DST_REGION="${AWS_DEFAULT_REGION:-garage}"
     export RCLONE_CONFIG_DST_FORCE_PATH_STYLE=true
     prefix="'"$PREFIX"'"; bucket="$BUCKET"; endpoint="$AWS_ENDPOINT_URL"
-    echo "  pod sees bucket=${bucket} endpoint=${endpoint}"
     listing="$(rclone lsf "dst:${bucket}/${prefix}" --s3-endpoint "$endpoint" 2>/dev/null || true)"
     if [ -z "$listing" ]; then
       echo "  prefix ${prefix} is empty; claiming it"
@@ -145,10 +143,8 @@ upload_via_pod() {
       exit 1
     fi
     rclone sync /tmp/content "dst:${bucket}/${prefix}" --s3-endpoint "$endpoint"
-    printf 'preach-probe' | rclone rcat "dst:${bucket}/preach-probe.txt" --s3-endpoint "$endpoint"
-    rclone lsf "dst:${bucket}" --s3-endpoint "$endpoint" 2>&1 | head -10
-    echo "  --- ${bucket}/${prefix} count ---"
-    rclone lsf -R "dst:${bucket}/${prefix}" --s3-endpoint "$endpoint" 2>&1 | wc -l
+    # Remove a debug probe left in the bucket root by an earlier run.
+    rclone deletefile "dst:${bucket}/preach-probe.txt" --s3-endpoint "$endpoint" >/dev/null 2>&1 || true
   '
   kubectl delete pod "$loader" -n "$NS" --wait=false >/dev/null 2>&1 || true
 }
