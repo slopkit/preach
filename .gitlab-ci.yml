@@ -1,5 +1,25 @@
+include:
+  # Run the Protector build `.protector/stack.nix` pins: bump its protector
+  # `rev` and `version` here together, to a short SHA published under
+  # `packages/generic/protector`.
+  - component: $CI_SERVER_FQDN/slopkit/protector/check@main
+    inputs:
+      stage: check
+      gate: ci
+      version: "540841b1"
+  - project: "slopkit/agency"
+    ref: "main"
+    file: "/templates/gitlab-ci/agentic.yml"
+    inputs:
+      node_image: "node:26"
+      agency_ref: "main"
+      agency_project: "slopkit/agency"
+
 stages:
+  - sync
+  - check
   - test
+  - maintenance
 
 build:
   stage: test
@@ -9,3 +29,9 @@ build:
     - nix build --no-link --print-out-paths .#site
   rules:
     - if: $CI_COMMIT_BRANCH
+
+# Run Protector's check on the Nix runner, as slopkit/cram does: the Execution
+# Shell is substituted from cache.slopkit.dev, which other runners cannot use.
+protector:check:
+  tags:
+    - nix
