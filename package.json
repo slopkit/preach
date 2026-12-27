@@ -9,12 +9,17 @@
     "build": "astro build",
     "finalize": "node scripts/finalize.mjs",
     "preach": "node scripts/generate.mjs && astro build && node scripts/finalize.mjs",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check": "astro sync && tsc && oxlint"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.5",
     "astro": "^7.3.6",
     "sharp": "^0.35.3",
     "starlight-codeblocks": "^1.1.0"
+  },
+  "devDependencies": {
+    "oxlint": "^1.99.0",
+    "typescript": "^7.1.2"
   }
 }
