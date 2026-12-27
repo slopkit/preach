@@ -1,5 +1,7 @@
 # preach
 
+[![AI:X, written by AI](https://img.shields.io/badge/AI-EXECUTE-grey?style=flat&logoSize=auto&labelColor=13171f)](https://wito.dev/blog/my-ai-philosophy)
+
 Astro Starlight documentation sites, published into a SlopKit Push website
 under a path prefix. A project lists its docs as sources; each stack has an
 adapter; the built site lands on the target website's existing domain.
