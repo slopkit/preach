@@ -17,6 +17,7 @@
 #   PREACH_TARGET_APP        Target app name (namespace and secret prefix) [required]
 #   PREACH_TARGET_NAMESPACE  Namespace (default: PREACH_TARGET_APP)
 #   PREACH_TARGET_SECRET     S3 secret name (default: <app>-s3)
+#   PUSH_DEPLOY_KUBECONFIG_<APP>  Kubeconfig of the target app (CI File variable)
 #   PUSH_S3_ENDPOINT         Override the endpoint from the secret
 set -euo pipefail
 
@@ -27,6 +28,12 @@ SECRET="${PREACH_TARGET_SECRET:-${APP}-s3}"
 PREFIX="${PREACH_PREFIX:-docs}"
 PREFIX="${PREFIX#/}"
 PREFIX="${PREFIX%/}"
+
+# The target app's own deploy key when this project has it.
+key_var="PUSH_DEPLOY_KUBECONFIG_$(tr 'a-z-' 'A-Z_' <<<"$APP")"
+if [ -n "${!key_var:-}" ]; then
+  export KUBECONFIG="${!key_var}"
+fi
 
 [ -d "$DIST" ] || { echo "preach: dist directory not found: $DIST" >&2; exit 1; }
 [ -f "$DIST/.preach" ] || { echo "preach: dist/.preach marker missing; refusing to publish" >&2; exit 1; }
