@@ -139,11 +139,6 @@ function optionBlock(option) {
 	return `### \`${option.name}\`\n\n${(option.description || '').trim()}\n\n${facts.join('  \n')}\n`;
 }
 
-function optionsSection(heading, options) {
-	if (!options || options.length === 0) return '';
-	return `## ${heading}\n\n${options.map(optionBlock).join('\n')}`;
-}
-
 function capabilitiesPage(metadata) {
 	const moduleLink = (n) => `[\`${n}\`](${href(`modules/${slugify(n)}`)})`;
 	const contractLink = (c) => `[\`${c}\`](${href(`contracts/${slugify(c)}`)})`;

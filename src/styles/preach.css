@@ -9,7 +9,6 @@
 	--bound: #5277c3;
 	--bound-soft: #dce4f5;
 	--bound-deep: #2f4a82;
-	--bound-ink: #27406f;
 
 	--sl-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 	--sl-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -41,7 +40,6 @@
 
 	--preach-card: #ffffff;
 	--preach-card-border: var(--line);
-	--preach-accent: var(--bound);
 }
 
 :root[data-theme="dark"] {
@@ -72,7 +70,6 @@
 
 	--preach-card: #1b2027;
 	--preach-card-border: #333a42;
-	--preach-accent: #8aa6e8;
 }
 
 /* A little of the site's type rhythm. */
