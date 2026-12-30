@@ -10,7 +10,8 @@
     "finalize": "node scripts/finalize.mjs",
     "preach": "node scripts/generate.mjs && astro build && node scripts/finalize.mjs",
     "preview": "astro preview",
-    "check": "astro sync && tsc && oxlint"
+    "check": "astro sync && tsc && oxlint",
+    "test": "node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.5",
