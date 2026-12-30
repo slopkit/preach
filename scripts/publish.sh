@@ -4,7 +4,8 @@
 #
 # Guard: the prefix must be empty or already contain the `.preach` marker that
 # preach writes into dist. This refuses to take over a prefix another system
-# owns (for example a hand-written /docs/).
+# owns (for example a hand-written /docs/). A prefix that cannot be listed is
+# refused too.
 #
 # Sync (not copy) so removed pages are pruned; only the owned prefix is touched.
 #
@@ -77,7 +78,11 @@ resolve_endpoint() {
 # Shared by the local and in-pod paths. Expects RCLONE_CONFIG_DST_* and BUCKET.
 guard_and_sync() {
   local source="$1" endpoint="$2" listing
-  listing="$(rclone lsf "dst:${bucket}/${PREFIX}" --s3-endpoint "$endpoint" 2>/dev/null || true)"
+  # An empty prefix lists as nothing with exit 0; an error says nothing about it.
+  if ! listing="$(rclone lsf "dst:${bucket}/${PREFIX}" --s3-endpoint "$endpoint")"; then
+    echo "preach: refusing to sync; cannot list ${PREFIX}" >&2
+    return 1
+  fi
   if [ -z "$listing" ]; then
     echo "  prefix ${PREFIX} is empty; claiming it"
   elif grep -qx '.preach' <<<"$listing"; then
@@ -140,7 +145,10 @@ upload_via_pod() {
     export RCLONE_CONFIG_DST_REGION="${AWS_DEFAULT_REGION:-garage}"
     export RCLONE_CONFIG_DST_FORCE_PATH_STYLE=true
     prefix="'"$PREFIX"'"; bucket="$BUCKET"; endpoint="$AWS_ENDPOINT_URL"
-    listing="$(rclone lsf "dst:${bucket}/${prefix}" --s3-endpoint "$endpoint" 2>/dev/null || true)"
+    if ! listing="$(rclone lsf "dst:${bucket}/${prefix}" --s3-endpoint "$endpoint")"; then
+      echo "preach: refusing to sync; cannot list ${prefix}" >&2
+      exit 1
+    fi
     if [ -z "$listing" ]; then
       echo "  prefix ${prefix} is empty; claiming it"
     elif printf '%s\n' "$listing" | grep -qx '.preach'; then

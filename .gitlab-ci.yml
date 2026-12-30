@@ -49,4 +49,4 @@ check:types:
   variables:
     NIX_CONFIG: "experimental-features = nix-command flakes"
   script:
-    - nix shell nixpkgs#nodejs_26 -c sh -euc 'npm ci && npm run check'
+    - nix shell nixpkgs#nodejs_26 -c sh -euc 'npm ci && npm run check && npm test'
